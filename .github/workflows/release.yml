@@ -1,0 +1,47 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-scan-and-kind:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build hardened container image
+        run: docker build -t sentinel-gateway:${{ github.ref_name }} -f deploy/docker/Dockerfile .
+      - name: Trivy container image scan
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: sentinel-gateway:${{ github.ref_name }}
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+      - name: Install Helm & lint chart
+        uses: azure/setup-helm@v4
+        with:
+          version: "v3.16.3"
+      - run: |
+          helm lint deploy/helm/sentinel
+          helm template sentinel deploy/helm/sentinel -f deploy/helm/sentinel/values-local.yaml > /tmp/rendered-local.yaml
+          helm template sentinel deploy/helm/sentinel -f deploy/helm/sentinel/values-cloud.yaml > /tmp/rendered-cloud.yaml
+      - name: Create kind cluster & smoke-test deployment
+        uses: helm/kind-action@v1.10.0
+        with:
+          cluster_name: sentinel
+          config: deploy/kind/kind-config.yaml
+      - run: |
+          kind load docker-image sentinel-gateway:${{ github.ref_name }} --name sentinel
+          helm upgrade --install sentinel deploy/helm/sentinel \
+            -f deploy/helm/sentinel/values-local.yaml \
+            --set image.repository=sentinel-gateway \
+            --set image.tag=${{ github.ref_name }} \
+            --set image.pullPolicy=Never \
+            --wait --timeout 180s
+          kubectl get pods,hpa,pdb,networkpolicy

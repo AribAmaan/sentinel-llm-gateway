@@ -1,0 +1,105 @@
+name: k8s-and-bench
+
+on:
+  pull_request:
+    paths:
+      - "deploy/**"
+      - "bench/**"
+      - "src/sentinel/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  helm-and-kustomize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Helm v3 & kubectl
+        uses: azure/setup-helm@v4
+      - uses: azure/setup-kubectl@v4
+      - name: Lint Helm chart (default, local, cloud)
+        run: |
+          helm lint deploy/helm/sentinel
+          helm lint deploy/helm/sentinel -f deploy/helm/sentinel/values-local.yaml
+          helm lint deploy/helm/sentinel -f deploy/helm/sentinel/values-cloud.yaml
+      - name: Render Helm templates & Kustomize overlays
+        run: |
+          helm template sentinel deploy/helm/sentinel -f deploy/helm/sentinel/values-local.yaml > /tmp/helm-local.yaml
+          helm template sentinel deploy/helm/sentinel -f deploy/helm/sentinel/values-cloud.yaml > /tmp/helm-cloud.yaml
+          kubectl kustomize deploy/kustomize/base > /tmp/kust-base.yaml
+          kubectl kustomize deploy/kustomize/overlays/local > /tmp/kust-local.yaml
+          kubectl kustomize deploy/kustomize/overlays/cloud > /tmp/kust-cloud.yaml
+          wc -l /tmp/helm-*.yaml /tmp/kust-*.yaml
+
+  kind-live-cluster:
+    needs: helm-and-kustomize
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Sentinel container image
+        run: docker build -f deploy/docker/Dockerfile -t sentinel-gateway:ci .
+      - name: Create 3-node kind cluster
+        uses: helm/kind-action@v1
+        with:
+          cluster_name: sentinel-ci
+          config: deploy/kind/kind-config.yaml
+          wait: 120s
+      - name: Load image & deploy Helm chart (values-local.yaml)
+        run: |
+          kind load docker-image sentinel-gateway:ci --name sentinel-ci
+          helm upgrade --install sentinel deploy/helm/sentinel \
+            -f deploy/helm/sentinel/values-local.yaml \
+            --set image.repository=sentinel-gateway \
+            --set image.tag=ci \
+            --set image.pullPolicy=Never \
+            --wait --timeout 180s
+          kubectl get deploy,pods,svc,hpa,pdb,networkpolicy -o wide
+      - name: Verify live /healthz and /readyz via port-forward
+        run: |
+          kubectl port-forward svc/sentinel 18080:8080 &
+          PF_PID=$!
+          sleep 3
+          curl -sf http://127.0.0.1:18080/healthz
+          curl -sf http://127.0.0.1:18080/readyz
+          kill $PF_PID || true
+
+  linux-k6-open-loop:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+      - run: pip install -e ".[dev]"
+      - name: Install k6 (Linux)
+        uses: grafana/setup-k6-action@v1
+      - name: Run live open-loop k6 benchmark against Sentinel on Linux
+        run: |
+          SENTINEL_MOCK_LATENCY_MS=15 SENTINEL_EVENT_SPOOL_ENABLED=false \
+            uvicorn sentinel.api.app:app --host 127.0.0.1 --port 8080 &
+          SRV_PID=$!
+          for i in $(seq 1 20); do
+            if curl -sf http://127.0.0.1:8080/healthz; then break; fi
+            sleep 1
+          done
+          TENANT_ID=$(curl -sf -X POST http://127.0.0.1:8080/admin/tenants \
+            -H "X-Admin-Key: change-me-sentinel-admin-key-dev" \
+            -H "Content-Type: application/json" \
+            -d '{"name":"k6-bench","monthly_budget_usd":10000,"policy":{"limits":{"rpm":100000,"tpm":100000000,"key_rpm":100000,"key_tpm":100000000,"max_concurrency":256,"monthly_budget_usd":10000}}}' \
+            | python -c "import json,sys; print(json.load(sys.stdin)['id'])")
+          BENCH_KEY=$(curl -sf -X POST http://127.0.0.1:8080/admin/keys \
+            -H "X-Admin-Key: change-me-sentinel-admin-key-dev" \
+            -H "Content-Type: application/json" \
+            -d "{\"tenant_id\":\"${TENANT_ID}\"}" \
+            | python -c "import json,sys; print(json.load(sys.stdin)['api_key'])")
+          k6 run --summary-export=k6-linux-miss.json -e TARGET_URL=http://127.0.0.1:8080 -e API_KEY="$BENCH_KEY" -e RATE=50 -e CACHE_MODE=miss bench/k6_load.js
+          k6 run --summary-export=k6-linux-hit60.json -e TARGET_URL=http://127.0.0.1:8080 -e API_KEY="$BENCH_KEY" -e RATE=50 -e CACHE_MODE=hit60 bench/k6_load.js
+          kill $SRV_PID || true
+      - name: Upload Linux k6 benchmark artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: sentinel-linux-k6-results
+          path: k6-linux-*.json

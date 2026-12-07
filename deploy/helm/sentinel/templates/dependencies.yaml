@@ -1,0 +1,209 @@
+{{- if .Values.dependencies.redis.enabled }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "sentinel.fullname" . }}-redis
+spec:
+  serviceName: {{ include "sentinel.fullname" . }}-redis
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ include "sentinel.fullname" . }}-redis
+  template:
+    metadata:
+      labels:
+        app: {{ include "sentinel.fullname" . }}-redis
+    spec:
+      containers:
+        - name: redis
+          image: {{ .Values.dependencies.redis.image }}
+          args: ["--maxmemory", "{{ .Values.dependencies.redis.maxMemory }}", "--maxmemory-policy", "allkeys-lru"]
+          ports:
+            - containerPort: 6379
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "sentinel.fullname" . }}-redis
+spec:
+  selector:
+    app: {{ include "sentinel.fullname" . }}-redis
+  ports:
+    - port: 6379
+      targetPort: 6379
+{{- end }}
+---
+{{- if .Values.dependencies.postgres.enabled }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "sentinel.fullname" . }}-postgres
+spec:
+  serviceName: {{ include "sentinel.fullname" . }}-postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ include "sentinel.fullname" . }}-postgres
+  template:
+    metadata:
+      labels:
+        app: {{ include "sentinel.fullname" . }}-postgres
+    spec:
+      containers:
+        - name: postgres
+          image: {{ .Values.dependencies.postgres.image }}
+          env:
+            - name: POSTGRES_USER
+              value: sentinel
+            - name: POSTGRES_DB
+              value: sentinel
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "sentinel.fullname" . }}-secret
+                  key: postgres-password
+          ports:
+            - containerPort: 5432
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "sentinel.fullname" . }}-postgres
+spec:
+  selector:
+    app: {{ include "sentinel.fullname" . }}-postgres
+  ports:
+    - port: 5432
+      targetPort: 5432
+{{- end }}
+---
+{{- if .Values.dependencies.kafka.enabled }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "sentinel.fullname" . }}-kafka
+spec:
+  serviceName: {{ include "sentinel.fullname" . }}-kafka
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ include "sentinel.fullname" . }}-kafka
+  template:
+    metadata:
+      labels:
+        app: {{ include "sentinel.fullname" . }}-kafka
+    spec:
+      containers:
+        - name: redpanda
+          image: {{ .Values.dependencies.kafka.image }}
+          args: ["redpanda", "start", "--overprovisioned", "--smp=1", "--memory={{ .Values.dependencies.kafka.memory }}", "--node-id=0", "--check=false", "--kafka-addr=0.0.0.0:9092", "--advertise-kafka-addr={{ include "sentinel.fullname" . }}-kafka:9092"]
+          ports:
+            - containerPort: 9092
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "sentinel.fullname" . }}-kafka
+spec:
+  selector:
+    app: {{ include "sentinel.fullname" . }}-kafka
+  ports:
+    - port: 9092
+      targetPort: 9092
+{{- end }}
+---
+{{- if .Values.dependencies.mockProvider.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "sentinel.fullname" . }}-mock
+spec:
+  replicas: {{ .Values.dependencies.mockProvider.replicas }}
+  selector:
+    matchLabels:
+      app: {{ include "sentinel.fullname" . }}-mock
+  template:
+    metadata:
+      labels:
+        app: {{ include "sentinel.fullname" . }}-mock
+    spec:
+      containers:
+        - name: mock-provider
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["python", "-m", "sentinel.providers.mock", "--host", "0.0.0.0", "--port", "9000", "--latency-ms", "{{ .Values.dependencies.mockProvider.latencyMs }}", "--ttft-ms", "{{ .Values.dependencies.mockProvider.ttftMs }}"]
+          ports:
+            - containerPort: 9000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "sentinel.fullname" . }}-mock
+spec:
+  selector:
+    app: {{ include "sentinel.fullname" . }}-mock
+  ports:
+    - port: 9000
+      targetPort: 9000
+{{- end }}
+---
+{{- if .Values.dependencies.sparkJob.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "sentinel.fullname" . }}-spark
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ include "sentinel.fullname" . }}-spark
+  template:
+    metadata:
+      labels:
+        app: {{ include "sentinel.fullname" . }}-spark
+    spec:
+      containers:
+        - name: spark-agg
+          image: {{ .Values.dependencies.sparkJob.image }}
+          args:
+            - "--kafka-bootstrap={{ include "sentinel.fullname" . }}-kafka:9092"
+            - "--topic={{ .Values.config.kafkaTopic }}"
+            - "--jdbc-url=jdbc:postgresql://{{ include "sentinel.fullname" . }}-postgres:5432/sentinel"
+{{- end }}
+---
+{{- if .Values.dependencies.vllm.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "sentinel.fullname" . }}-vllm
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ include "sentinel.fullname" . }}-vllm
+  template:
+    metadata:
+      labels:
+        app: {{ include "sentinel.fullname" . }}-vllm
+    spec:
+      containers:
+        - name: vllm
+          image: {{ .Values.dependencies.vllm.image }}
+          args: ["--model", "{{ .Values.dependencies.vllm.model }}", "--port", "8000"]
+          ports:
+            - containerPort: 8000
+          resources:
+            limits:
+              nvidia.com/gpu: {{ .Values.dependencies.vllm.gpuCount }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vllm
+spec:
+  selector:
+    app: {{ include "sentinel.fullname" . }}-vllm
+  ports:
+    - port: 8000
+      targetPort: 8000
+{{- end }}

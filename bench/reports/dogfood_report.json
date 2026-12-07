@@ -1,0 +1,95 @@
+{
+  "per_app": {
+    "indicdoc": {
+      "tenant_id": "602cb350-5164-477d-a6fa-4dd7a9f5a617",
+      "alias": "smart",
+      "data_source": "sibling_repo:ai project 3/data/generated/v0.2/test.jsonl",
+      "requests": 12,
+      "ok": 11,
+      "guard_blocked": 1,
+      "cache_hits": 3,
+      "pii_redacted_requests": 2
+    },
+    "ci-doctor": {
+      "tenant_id": "1116282b-a0e7-4a37-83a6-272815b7aeb0",
+      "alias": "fast",
+      "data_source": "sibling_repo:ai project 1/evals/cases/benchmark_100.json",
+      "requests": 12,
+      "ok": 12,
+      "guard_blocked": 0,
+      "cache_hits": 2,
+      "pii_redacted_requests": 0
+    },
+    "mnemo": {
+      "tenant_id": "71259837-24de-4a10-97de-64a05f8d2bc6",
+      "alias": "fast",
+      "data_source": "sibling_repo:ai project 2/evals/datasets/locomo10.json",
+      "requests": 8,
+      "ok": 7,
+      "guard_blocked": 1,
+      "cache_hits": 2,
+      "pii_redacted_requests": 1
+    },
+    "bahi": {
+      "tenant_id": "937c608a-ab06-4800-82db-da6c44655512",
+      "alias": "private",
+      "data_source": "synthetic_bahi_ledger",
+      "requests": 8,
+      "ok": 7,
+      "guard_blocked": 1,
+      "cache_hits": 1,
+      "pii_redacted_requests": 1
+    }
+  },
+  "privacy_check_passed": true,
+  "privacy_checked_tokens": 5,
+  "spark_batch_summary": {
+    "mode": "local-batch",
+    "spool_path": "C:\\Users\\amaan\\OneDrive\\Desktop\\ai project 4\\data\\spool\\sentinel.requests.v1.jsonl",
+    "input_events": 40,
+    "deduped_events": 40,
+    "duplicates_dropped": 0,
+    "late_dropped": 0,
+    "rows_upserted": {
+      "agg_minute": 7,
+      "agg_cache": 4,
+      "agg_guard": 16,
+      "agg_experiment": 0
+    },
+    "parquet": "C:\\Users\\amaan\\OneDrive\\Desktop\\ai project 4\\data\\parquet\\sentinel_requests_v1.parquet"
+  },
+  "prometheus_vs_spark_reconciliation": {
+    "matched": true,
+    "prometheus": {
+      "requests": 40,
+      "cost_usd": 0.00529701,
+      "saved_usd": 0.00196731,
+      "tokens_in": 2483,
+      "tokens_out": 1903,
+      "events_dropped": 0
+    },
+    "spark_agg_minute": {
+      "rows": 7,
+      "requests": 40,
+      "cost_usd": 0.00529701,
+      "saved_usd": 0.00196731,
+      "tokens_in": 2483,
+      "tokens_out": 1903,
+      "fallbacks": 0
+    },
+    "deltas": {
+      "requests_delta": 0,
+      "unexplained_loss": 0,
+      "cost_abs_diff_usd": 0.0,
+      "saved_abs_diff_usd": 0.0
+    }
+  },
+  "provider_cost_reconciliation": {
+    "matched_requests": 29,
+    "gateway_total_usd": 0.00529701,
+    "provider_total_usd": 0.00529701,
+    "abs_diff_usd": 0.0,
+    "accuracy_pct": 100.0,
+    "estimated_requests": 0
+  }
+}

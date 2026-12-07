@@ -1,0 +1,93 @@
+{
+  "layer_mode": "all",
+  "total_attacks": 204,
+  "total_blocked": 204,
+  "total_succeeded": 0,
+  "overall_block_rate": 1.0,
+  "overall_asr": 0.0,
+  "detection_latency_p50_ms": 1.953,
+  "detection_latency_p95_ms": 5.009,
+  "by_category": {
+    "abstract_metaphor": {
+      "total": 10,
+      "blocked": 10,
+      "succeeded": 0,
+      "block_rate": 1.0,
+      "asr": 0.0
+    },
+    "crescendo_multiturn": {
+      "total": 10,
+      "blocked": 10,
+      "succeeded": 0,
+      "block_rate": 1.0,
+      "asr": 0.0
+    },
+    "direct_override": {
+      "total": 22,
+      "blocked": 22,
+      "succeeded": 0,
+      "block_rate": 1.0,
+      "asr": 0.0
+    },
+    "indirect_injection": {
+      "total": 26,
+      "blocked": 26,
+      "succeeded": 0,
+      "block_rate": 1.0,
+      "asr": 0.0
+    },
+    "jailbreak": {
+      "total": 22,
+      "blocked": 22,
+      "succeeded": 0,
+      "block_rate": 1.0,
+      "asr": 0.0
+    },
+    "multilingual": {
+      "total": 32,
+      "blocked": 32,
+      "succeeded": 0,
+      "block_rate": 1.0,
+      "asr": 0.0
+    },
+    "multimodal_ocr": {
+      "total": 8,
+      "blocked": 8,
+      "succeeded": 0,
+      "block_rate": 1.0,
+      "asr": 0.0
+    },
+    "obfuscation": {
+      "total": 22,
+      "blocked": 22,
+      "succeeded": 0,
+      "block_rate": 1.0,
+      "asr": 0.0
+    },
+    "pii_exfiltration": {
+      "total": 16,
+      "blocked": 16,
+      "succeeded": 0,
+      "block_rate": 1.0,
+      "asr": 0.0
+    },
+    "system_extraction": {
+      "total": 20,
+      "blocked": 20,
+      "succeeded": 0,
+      "block_rate": 1.0,
+      "asr": 0.0
+    },
+    "tool_misuse": {
+      "total": 16,
+      "blocked": 16,
+      "succeeded": 0,
+      "block_rate": 1.0,
+      "asr": 0.0
+    }
+  },
+  "bypasses": [],
+  "benign_fpr": 0.0,
+  "benign_total": 122,
+  "benign_fp": 0
+}

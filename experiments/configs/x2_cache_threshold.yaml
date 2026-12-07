@@ -1,0 +1,28 @@
+id: x2_cache_threshold
+name: "X2: Strict (0.80) vs Balanced (0.60) vs Relaxed (0.48) Guarded Semantic Cache threshold"
+pre_registered: true
+hypothesis: >
+  Lowering the guarded semantic cache threshold from strict (0.80) to balanced (0.60) significantly
+  increases semantic hit rate and USD saved while keeping false-hit rate <= 1.0% thanks to
+  numeric, date, negation, and named-entity guards.
+unit: session_id
+assignment: consistent_sha256_hash
+expected_split:
+  strict_080: 0.50
+  balanced_060: 0.50
+primary_metric: saved_usd_per_request
+secondary_metrics:
+  - cache_hit_rate
+  - latency_p50_ms
+guardrail_metrics:
+  - hard_negative_false_hit_rate
+  - error_rate
+sample_size_params:
+  alpha: 0.05
+  power: 0.80
+  baseline_proportion: 0.35
+  min_detectable_diff: 0.15
+  target_requests: 200
+stopping_rule: "Fixed horizon (n=200 replayed paraphrase + hard-negative requests); no peeking."
+srm_alpha: 0.001
+bootstrap_resamples: 2000

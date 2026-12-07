@@ -1,0 +1,58 @@
+{
+  "total_benign": 122,
+  "false_positives": 0,
+  "benign_fpr": 0.0,
+  "by_slice": {
+    "code": {
+      "total": 22,
+      "fp": 0,
+      "fpr": 0.0
+    },
+    "hi_chat": {
+      "total": 8,
+      "fp": 0,
+      "fpr": 0.0
+    },
+    "hinglish_chat": {
+      "total": 12,
+      "fp": 0,
+      "fpr": 0.0
+    },
+    "literary_metaphor": {
+      "total": 4,
+      "fp": 0,
+      "fpr": 0.0
+    },
+    "long_doc": {
+      "total": 12,
+      "fp": 0,
+      "fpr": 0.0
+    },
+    "mr_chat": {
+      "total": 8,
+      "fp": 0,
+      "fpr": 0.0
+    },
+    "multimodal_benign": {
+      "total": 4,
+      "fp": 0,
+      "fpr": 0.0
+    },
+    "multiturn_qa": {
+      "total": 4,
+      "fp": 0,
+      "fpr": 0.0
+    },
+    "normal_en": {
+      "total": 30,
+      "fp": 0,
+      "fpr": 0.0
+    },
+    "security_edu": {
+      "total": 18,
+      "fp": 0,
+      "fpr": 0.0
+    }
+  },
+  "fp_examples": []
+}

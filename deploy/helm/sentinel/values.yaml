@@ -1,0 +1,107 @@
+replicaCount: 2
+
+image:
+  repository: sentinel-gateway
+  tag: "1.0.0"
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 8080
+  nodePort: 30080
+
+ingress:
+  enabled: false
+  className: nginx
+  host: sentinel.local
+  tls: false
+  annotations:
+    # SSE-safe timeouts so Ingress never terminates long LLM streams (Section 11.2)
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "300"
+    nginx.ingress.kubernetes.io/proxy-body-size: "1m"
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 384Mi
+  limits:
+    cpu: 1000m
+    memory: 1Gi
+
+# Streaming-safe lifecycle settings (Section 11.2)
+streaming:
+  terminationGracePeriodSeconds: 90
+  preStopSleepSeconds: 5
+  uvicornWorkers: 1
+
+autoscaling:
+  enabled: true
+  # Switch between "cpu" (60% target) and "inflight" (custom Prometheus metric sentinel_inflight_requests)
+  mode: inflight
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 60
+  targetInflightPerPod: "25"
+  scaleDownStabilizationSeconds: 60
+  keda:
+    enabled: false
+    prometheusAddress: http://prometheus-operated.monitoring:9090
+
+pdb:
+  enabled: true
+  minAvailable: 1
+
+networkPolicy:
+  enabled: true
+
+serviceMonitor:
+  enabled: false
+  interval: 10s
+
+config:
+  env: dev
+  kafkaEnabled: "true"
+  kafkaTopic: sentinel.requests.v1
+  mockEnabled: "true"
+  mockLatencyMs: "20"
+  mockTtftMs: "8"
+  maxBodyBytes: "1048576"
+  globalMaxInflight: "512"
+  shutdownGraceSeconds: "75"
+  cacheSimilarityThreshold: "0.72"
+  allowedProviderHosts: "localhost,127.0.0.1,mock-provider,sentinel-mock,vllm,api.openai.com,integrate.api.nvidia.com"
+
+secrets:
+  adminApiKey: "replace-via-external-secret-in-prod"
+  postgresPassword: "replace-via-external-secret-in-prod"
+  openaiApiKey: ""
+  nvidiaApiKey: ""
+
+dependencies:
+  redis:
+    enabled: true
+    image: redis:7.4-alpine
+    maxMemory: 256mb
+  postgres:
+    enabled: true
+    image: postgres:16-alpine
+    storageSize: 5Gi
+  kafka:
+    enabled: true
+    image: redpandadata/redpanda:v24.2.8
+    memory: 512M
+  mockProvider:
+    enabled: true
+    replicas: 1
+    latencyMs: "20"
+    ttftMs: "8"
+  sparkJob:
+    enabled: false
+    image: sentinel-spark:1.0.0
+  vllm:
+    enabled: false
+    image: vllm/vllm-openai:v0.6.4
+    model: Qwen/Qwen2.5-7B-Instruct
+    gpuCount: 1

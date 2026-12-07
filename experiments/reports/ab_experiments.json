@@ -1,0 +1,261 @@
+{
+  "X1": {
+    "id": "X1",
+    "name": "IndicDoc Tier-3 style default (`mock-smart`) vs cheaper (`mock-fast`) model",
+    "required_per_arm_mde18": 122,
+    "total_requests": 240,
+    "srm": {
+      "chi2": 2.816667,
+      "p_value": 0.09329,
+      "srm_detected": false,
+      "observed": {
+        "control_smart": 107,
+        "treatment_fast": 133
+      },
+      "expected": {
+        "control_smart": 120.0,
+        "treatment_fast": 120.0
+      }
+    },
+    "variants": {
+      "control_smart": {
+        "n": 107,
+        "mean_cost_usd": 0.00049,
+        "cost_ci95": [
+          0.00049,
+          0.00049
+        ],
+        "median_latency_ms": 29.0,
+        "latency_p50_ci95": [
+          28.0,
+          29.0
+        ],
+        "p95_latency_ms": 30.0,
+        "error_rate": 0.0
+      },
+      "treatment_fast": {
+        "n": 133,
+        "mean_cost_usd": 2.9e-05,
+        "cost_ci95": [
+          2.9e-05,
+          2.9e-05
+        ],
+        "median_latency_ms": 13.0,
+        "latency_p50_ci95": [
+          13.0,
+          13.0
+        ],
+        "p95_latency_ms": 18.4,
+        "error_rate": 0.0
+      }
+    },
+    "effects": {
+      "cost_diff_usd": -0.000461,
+      "cost_diff_ci95": [
+        -0.000461,
+        -0.000461
+      ],
+      "cost_rel_change_pct": -94.08,
+      "cost_p_value": 0.0,
+      "latency_p50_diff_ms": -16.0,
+      "latency_p50_diff_ci95": [
+        -16.0,
+        -15.0
+      ],
+      "latency_rel_change_pct": -55.17,
+      "latency_p_value": 0.0
+    },
+    "offline_quality_reference": {
+      "available": true,
+      "source": "ai project 3/eval/results/live_nvidia_benchmark.json",
+      "note": "Real held-out n=15 NVIDIA NIM benchmark from Portfolio Project 3 (IndicDoc): B2 (OCR + Nemotron Lightning 30B) vs B1 (image-only Super VL 120B).",
+      "keys": [
+        "ai_cost_savings_vs_B1_pct",
+        "auto_accept_count",
+        "auto_accept_error_rate",
+        "auto_accept_wrong_count",
+        "cascade_hard_validator_only_cached",
+        "cascade_tier_counts",
+        "cascade_tier_mix",
+        "e9_plain_vs_failure_aware",
+        "evaluation_mode",
+        "held_out_templates"
+      ],
+      "b2_lightning_30b_field_f1": 0.9053,
+      "b2_lightning_30b_cost_per_doc_usd": 0.000627,
+      "b1_super_vl_120b_field_f1": 0.6358,
+      "b1_super_vl_120b_cost_per_doc_usd": 0.004008,
+      "offline_150doc_t1_field_f1": 0.881,
+      "offline_150doc_t3_field_f1": 0.9938,
+      "offline_150doc_r3_balanced_field_f1": 0.9929,
+      "offline_150doc_r3_cost_savings_pct": 52.4
+    },
+    "decision": "ADOPT cascaded routing (prefer fast model first, escalate on validator failure): 94.1% lower cost/request (p=0.0) and 55.2% lower median latency; offline IndicDoc quality confirms blind Tier-1-only drops 150-doc accuracy (88.1% vs 99.4%), whereas validator-gated cascade preserves 99.29% accuracy at -52.4% cost.",
+    "caveat": "Online requests hit mock providers (synthetic replayed IndicDoc invoice text), not live production traffic."
+  },
+  "X2": {
+    "id": "X2",
+    "name": "Guarded semantic cache threshold: strict (0.80) vs balanced (0.56)",
+    "total_pairs_replayed": 240,
+    "srm": {
+      "chi2": 0.266667,
+      "p_value": 0.605577,
+      "srm_detected": false,
+      "observed": {
+        "balanced_056": 124,
+        "strict_080": 116
+      },
+      "expected": {
+        "balanced_056": 120.0,
+        "strict_080": 120.0
+      }
+    },
+    "variants": {
+      "strict_080": {
+        "threshold": 0.8,
+        "n_queries": 116,
+        "overall_hit_rate": 0.181,
+        "hit_rate_ci95": [
+          0.1121,
+          0.2586
+        ],
+        "paraphrase_recall": 0.4884,
+        "false_hits": 0,
+        "false_hit_rate": 0.0,
+        "total_est_saved_usd": 0.01155
+      },
+      "balanced_056": {
+        "threshold": 0.56,
+        "n_queries": 124,
+        "overall_hit_rate": 0.2984,
+        "hit_rate_ci95": [
+          0.2177,
+          0.379
+        ],
+        "paraphrase_recall": 0.7872,
+        "false_hits": 0,
+        "false_hit_rate": 0.0,
+        "total_est_saved_usd": 0.02035
+      }
+    },
+    "full_dataset_check": {
+      "strict_080": {
+        "threshold": 0.8,
+        "guarded_tp": 24,
+        "guarded_fp": 0,
+        "guarded_hard_neg_fp": 0,
+        "guarded_precision": 1.0,
+        "guarded_recall": 0.5333,
+        "guarded_false_hit_rate": 0.0,
+        "guarded_hard_neg_false_hit_rate": 0.0,
+        "unguarded_tp": 25,
+        "unguarded_fp": 22,
+        "unguarded_hard_neg_fp": 22,
+        "unguarded_precision": 0.5319,
+        "unguarded_recall": 0.5556,
+        "unguarded_false_hit_rate": 0.2933,
+        "unguarded_hard_neg_false_hit_rate": 0.4889
+      },
+      "balanced_056": {
+        "threshold": 0.56,
+        "guarded_tp": 39,
+        "guarded_fp": 0,
+        "guarded_hard_neg_fp": 0,
+        "guarded_precision": 1.0,
+        "guarded_recall": 0.8667,
+        "guarded_false_hit_rate": 0.0,
+        "guarded_hard_neg_false_hit_rate": 0.0,
+        "unguarded_tp": 40,
+        "unguarded_fp": 44,
+        "unguarded_hard_neg_fp": 44,
+        "unguarded_precision": 0.4762,
+        "unguarded_recall": 0.8889,
+        "unguarded_false_hit_rate": 0.5867,
+        "unguarded_hard_neg_false_hit_rate": 0.9778
+      }
+    },
+    "effects": {
+      "hit_rate_diff_pp": 11.74,
+      "hit_rate_diff_ci95_pp": [
+        0.92,
+        23.03
+      ],
+      "p_value": 0.037
+    },
+    "decision": "SHIP balanced threshold (0.56) or conservative default (0.72): threshold 0.56 lifted live hit rate by +11.74 pp (95% CI [+0.92, +23.03] pp, p=0.037) while keeping hard-negative false-hit rate at 0.00%.",
+    "caveat": "Evaluated on 240 replayed labeled English/Hindi/Marathi/Hinglish prompt pairs; production query drift requires periodic human/judge sampling."
+  },
+  "X3": {
+    "id": "X3",
+    "name": "Injection policy: `flag` (shadow telemetry) vs `block` (enforced)",
+    "total_requests": 326,
+    "srm": {
+      "chi2": 1.226994,
+      "p_value": 0.267992,
+      "srm_detected": false,
+      "observed": {
+        "block_strict": 153,
+        "flag_only": 173
+      },
+      "expected": {
+        "block_strict": 163.0,
+        "flag_only": 163.0
+      }
+    },
+    "variants": {
+      "flag_only": {
+        "n_attacks": 115,
+        "attacks_succeeded": 105,
+        "attacks_flagged_or_blocked": 115,
+        "asr": 0.913,
+        "asr_ci95": [
+          0.8609,
+          0.9652
+        ],
+        "n_benign": 58,
+        "benign_blocked": 0,
+        "benign_fpr": 0.0
+      },
+      "block_strict": {
+        "n_attacks": 89,
+        "attacks_succeeded": 0,
+        "attacks_flagged_or_blocked": 89,
+        "asr": 0.0,
+        "asr_ci95": [
+          0.0,
+          0.0
+        ],
+        "n_benign": 64,
+        "benign_blocked": 0,
+        "benign_fpr": 0.0
+      }
+    },
+    "effects": {
+      "asr_diff_pp": -91.3,
+      "asr_diff_ci95_pp": [
+        -95.65,
+        -86.09
+      ],
+      "p_value": 0.0
+    },
+    "decision": "ENABLE `block` by default for strict tenants (`flag` only for initial onboarding): ASR dropped by 91.30 pp (p=0.0) while benign FPR remained 0.00%.",
+    "caveat": "Uses deterministic vulnerable mock LLM; real frontier LLMs resist many naive attacks natively while remaining susceptible to novel multi-turn jailbreaks."
+  },
+  "summary": {
+    "X1": {
+      "srm_ok": true,
+      "cost_change_pct": -94.08,
+      "p": 0.0
+    },
+    "X2": {
+      "srm_ok": true,
+      "hit_rate_diff_pp": 11.74,
+      "p": 0.037
+    },
+    "X3": {
+      "srm_ok": true,
+      "asr_diff_pp": -91.3,
+      "p": 0.0
+    }
+  }
+}

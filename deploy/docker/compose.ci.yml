@@ -1,0 +1,51 @@
+# Fast CI Compose stack for security-gate.yml (vulnerable mock provider + Redis + Sentinel API)
+services:
+  redis:
+    image: redis:7.4-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+
+  mock-provider:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
+    entrypoint: ["python", "-m", "sentinel.providers.mock", "--host", "0.0.0.0", "--port", "9000", "--latency-ms", "1", "--ttft-ms", "1", "--vulnerable"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9000/healthz', timeout=2)"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+
+  sentinel-api:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
+    depends_on:
+      redis:
+        condition: service_healthy
+      mock-provider:
+        condition: service_healthy
+    environment:
+      SENTINEL_ENV: ci
+      SENTINEL_DATABASE_URL: sqlite:////tmp/sentinel_ci.db
+      SENTINEL_REDIS_URL: redis://redis:6379/0
+      SENTINEL_KAFKA_ENABLED: "false"
+      SENTINEL_MOCK_ENABLED: "true"
+      SENTINEL_MOCK_BASE_URL: http://mock-provider:9000
+      SENTINEL_MOCK_VULNERABLE: "true"
+      SENTINEL_ADMIN_API_KEY: ci-admin-key
+      SENTINEL_BOOTSTRAP_DEMO: "true"
+      SENTINEL_DEMO_API_KEY: sk-snt-demo-local-dev-key-00000001
+    ports:
+      - "8080:8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/readyz', timeout=2)"]
+      interval: 3s
+      timeout: 2s
+      retries: 15

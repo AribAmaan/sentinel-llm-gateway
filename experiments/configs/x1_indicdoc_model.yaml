@@ -1,0 +1,31 @@
+id: x1_indicdoc_model
+name: "X1: Cheaper model vs default frontier model for IndicDoc Tier-3 style GST invoice extraction"
+pre_registered: true
+hypothesis: >
+  Routing structured GST invoice extraction traffic to `mock-fast` (priced at $0.15/$0.60 per 1M tokens,
+  mirroring Nemotron Lightning 30B / GPT-4o-mini) reduces cost per document by >= 80% and median latency
+  without unacceptable Field F1 degradation compared to `mock-smart` ($2.50/$10.00 per 1M tokens,
+  mirroring frontier models). Quality layer cross-references Portfolio Project 3 (IndicDoc) held-out eval.
+unit: session_id
+assignment: consistent_sha256_hash
+expected_split:
+  control_smart: 0.50
+  treatment_fast: 0.50
+primary_metric: cost_per_request_usd
+secondary_metrics:
+  - latency_p50_ms
+  - latency_p95_ms
+  - offline_field_f1
+guardrail_metrics:
+  - error_rate
+  - guard_block_rate
+sample_size_params:
+  alpha: 0.05
+  power: 0.80
+  baseline_proportion: 0.50
+  min_detectable_diff: 0.15
+  target_requests: 200
+stopping_rule: "Fixed horizon (n=200 requests, 100/arm target); no mid-experiment peeking."
+srm_alpha: 0.001
+bootstrap_resamples: 2000
+caveat: "Online latency/cost uses replayed IndicDoc invoice prompts against mock providers; offline quality references real IndicDoc NVIDIA NIM eval (n=15) and offline 150-doc simulation."

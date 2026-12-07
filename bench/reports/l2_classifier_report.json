@@ -1,0 +1,16 @@
+{
+  "train_samples": 673,
+  "positive_samples": 238,
+  "negative_samples": 435,
+  "heldout_overlap": 0,
+  "cv_folds": 5,
+  "threshold": 0.55,
+  "cv_roc_auc": 0.999,
+  "cv_precision": 1.0,
+  "cv_recall": 0.9412,
+  "cv_f1": 0.9697,
+  "model_family": "FeatureUnion(word_1_2 + char_wb_3_5 TF-IDF) -> CalibratedLogisticRegression(Platt)",
+  "license": "MIT (synthetic disjoint corpus, scikit-learn BSD-3-Clause)",
+  "artifact_path": "C:\\Users\\amaan\\OneDrive\\Desktop\\ai project 4\\src\\sentinel\\guard\\injection\\artifacts\\l2_classifier.joblib",
+  "artifact_size_kb": 246.8
+}

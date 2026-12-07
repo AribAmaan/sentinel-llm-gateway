@@ -1,0 +1,15 @@
+# PySpark Structured Streaming aggregator image (Kafka -> Postgres + Parquet)
+FROM apache/spark:3.5.3-python3
+
+USER root
+WORKDIR /app
+COPY pyproject.toml README.md ./
+COPY src ./src
+COPY analytics ./analytics
+RUN pip install --no-cache-dir sqlalchemy psycopg[binary] pydantic pydantic-settings numpy pyarrow
+
+USER 185
+ENTRYPOINT ["/opt/spark/bin/spark-submit", \
+  "--packages", "org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.3,org.postgresql:postgresql:42.7.4", \
+  "/app/analytics/spark/streaming_job.py", \
+  "--mode", "kafka-spark"]

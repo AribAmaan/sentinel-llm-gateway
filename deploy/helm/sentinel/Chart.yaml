@@ -1,0 +1,15 @@
+apiVersion: v2
+name: sentinel
+description: Open-source OpenAI-compatible LLM gateway with guarded semantic cache, PII/injection guardrails, Kafka->Spark analytics, and in-flight HPA autoscaling.
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+keywords:
+  - llm-gateway
+  - openai
+  - guardrails
+  - kafka
+  - spark
+  - kubernetes
+maintainers:
+  - name: Amaan Chandiwala

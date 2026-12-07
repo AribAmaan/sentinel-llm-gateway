@@ -1,0 +1,33 @@
+name: nightly
+
+on:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  full-eval-and-load-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+      - run: pip install -e ".[dev]"
+      - name: Full red-team matrix (off vs L1 vs L1+L2 vs all layers)
+        run: |
+          python -m redteam.run --in-process --mode vulnerable-mock --all-layers --baseline redteam/baselines/main.json --fail-on-regression
+          python -m redteam.run_benign --in-process --max-fpr 0.02
+      - name: Open-loop load smoke (S0-S6)
+        run: python -m bench.asyncio_bench --smoke --repeats 2
+      - name: Upload nightly artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: sentinel-nightly-reports
+          path: |
+            bench/reports/*.json
+            redteam/baselines/*.json

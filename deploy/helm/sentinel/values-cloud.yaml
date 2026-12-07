@@ -1,0 +1,42 @@
+# Cloud managed Kubernetes (EKS / GKE / AKS) demo overlay — use external managed Postgres & secrets
+replicaCount: 2
+
+image:
+  repository: ghcr.io/amaanchandiwala/sentinel-gateway
+  tag: "1.0.0"
+  pullPolicy: Always
+
+ingress:
+  enabled: true
+  className: nginx
+  host: sentinel.example.com
+  tls: true
+
+autoscaling:
+  enabled: true
+  mode: inflight
+  minReplicas: 2
+  maxReplicas: 12
+  targetInflightPerPod: "25"
+
+serviceMonitor:
+  enabled: true
+
+config:
+  env: prod
+  kafkaEnabled: "true"
+  mockEnabled: "false"
+
+dependencies:
+  postgres:
+    enabled: false  # Use RDS / Neon / Cloud SQL in cloud deployments
+  redis:
+    enabled: true
+  kafka:
+    enabled: true
+  mockProvider:
+    enabled: false
+  sparkJob:
+    enabled: true
+  vllm:
+    enabled: false

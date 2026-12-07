@@ -1,0 +1,42 @@
+name: pr
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  quality-and-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+      - run: pip install -e ".[dev]"
+      - name: Lint (ruff)
+        run: ruff check src tests redteam bench experiments analytics integrations
+      - name: Typecheck (mypy)
+        run: mypy src/sentinel
+      - name: Alembic migration up/down/up
+        run: |
+          SENTINEL_DATABASE_URL=sqlite:///./data/runtime/ci_mig.db alembic upgrade head
+          SENTINEL_DATABASE_URL=sqlite:///./data/runtime/ci_mig.db alembic downgrade base
+          SENTINEL_DATABASE_URL=sqlite:///./data/runtime/ci_mig.db alembic upgrade head
+      - name: Unit, integration, property & E2E tests
+        run: pytest -v --cov=sentinel --cov-report=term-missing
+      - name: Fast in-process red-team & benign FPR gate
+        run: |
+          python -m redteam.run --in-process --mode vulnerable-mock --baseline redteam/baselines/main.json --fail-on-regression --max-category-asr 0.15
+          python -m redteam.run_benign --in-process --max-fpr 0.02
+      - name: Indian PII recall gate
+        run: python -m redteam.eval_pii --min-macro-recall 0.98 --max-benign-fpr 0.01
+      - name: Guarded semantic cache false-hit gate
+        run: python -m redteam.eval_cache --threshold 0.72 --max-false-hit-rate 0.01
+      - name: Secret scan
+        run: |
+          python -c "import pathlib,re,sys; pat=re.compile(r'(sk-(?!snt-demo|snt-test|test|fake|dummy)[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{30,}|-----BEGIN (?:RSA|EC|OPENSSH) PRIVATE KEY-----)'); hits=[]; [hits.append(f'{p}:{i+1}') for p in pathlib.Path('.').rglob('*') if p.is_file() and '.git' not in p.parts and p.suffix not in ('.png','.joblib','.db','.parquet') for i,l in enumerate(p.read_text(encoding='utf-8',errors='ignore').splitlines()) if pat.search(l) and 'example' not in l.lower() and 'synthetic' not in l.lower() and 'test_' not in p.name and 'output.py' not in p.name]; print('PASS' if not hits else hits); sys.exit(1 if hits else 0)"

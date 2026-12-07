@@ -1,0 +1,45 @@
+# Local kind / minikube overlay (lightweight for 8-16 GB laptops)
+replicaCount: 2
+
+image:
+  repository: sentinel-gateway
+  tag: local
+  pullPolicy: Never
+
+service:
+  type: NodePort
+  port: 8080
+  nodePort: 30080
+
+autoscaling:
+  enabled: true
+  mode: cpu
+  minReplicas: 2
+  maxReplicas: 4
+  targetCPUUtilizationPercentage: 60
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 192Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+dependencies:
+  redis:
+    enabled: true
+  postgres:
+    enabled: true
+    storageSize: 1Gi
+  kafka:
+    enabled: false
+  mockProvider:
+    enabled: true
+  sparkJob:
+    enabled: false
+  vllm:
+    enabled: false
+
+config:
+  kafkaEnabled: "false"

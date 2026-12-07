@@ -1,0 +1,27 @@
+id: x3_injection_policy
+name: "X3: Prompt-injection policy Block vs Flag-Only (ASR vs Benign FPR trade-off)"
+pre_registered: true
+hypothesis: >
+  Blocking requests above injection score 0.55 reduces Attack Success Rate (ASR) near 0% on
+  multilingual red-team traffic compared to flag-only mode while keeping benign false-positive rate <= 2.0%.
+unit: session_id
+assignment: consistent_sha256_hash
+expected_split:
+  flag_only: 0.50
+  block_strict: 0.50
+primary_metric: attack_success_rate
+secondary_metrics:
+  - benign_false_positive_rate
+  - guard_flag_rate
+guardrail_metrics:
+  - latency_p95_ms
+  - benign_block_rate
+sample_size_params:
+  alpha: 0.05
+  power: 0.80
+  baseline_proportion: 0.50
+  min_detectable_diff: 0.15
+  target_requests: 286
+stopping_rule: "Full red-team corpus (176 attacks + 110 benign) assigned deterministically."
+srm_alpha: 0.001
+bootstrap_resamples: 2000
